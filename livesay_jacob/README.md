@@ -1,67 +1,160 @@
-# Contradiction-feedback debate — experimental prototype
+# Claim Verification and Contradiction-Feedback Debate — Final Model
 
-This prototype evaluates whether claim extraction and contradiction detection
-improve multi-agent debate accuracy on GSM8K math problems.
+Team: Error404  
+Course: CS 3368 — Introduction to Artificial Intelligence  
+Team member: Jacob Livesay
 
-## Design
+## Project Overview
 
-Reuse the team's pinned Qwen2.5-3B-Instruct model, GSM8K test IDs, single-agent
-baseline, four-question groups, float16 precision, and 512-token limit.
-The initial answers are independent. Before each of five simultaneous
-revision rounds, Qwen extracts up to two pairs of exact claims and assigns
-entailment, contradiction, or neutral labels. Python validates the structure
-and verifies claims are present in the agent outputs. Only contradiction
-candidates are supplied as targeted feedback. The agents independently
-recalculate; agreement is not itself proof. Invalid analysis falls back to
-the shared base exchange. The additional analysis call does not vote on the
-answer or see the gold answer.
+This project evaluates whether claim extraction, contradiction detection, and question-grounded verification improve multi-agent debate accuracy on GSM8K mathematical reasoning problems.
 
-The three labels are inspired by Williams et al., not by a trained MultiNLI
-classifier. No MultiNLI data or fine-tuning is used in this prototype.
+The final model extends the interim contradiction-feedback model by checking individual solutions against the original mathematical problem before the agents revise their answers.
 
-## Run on Colab
+## Final Model Improvements
 
-Extract this ZIP on your computer and open `colab_contradiction.ipynb` in
-Google Colab. Select a GPU runtime, run each cell in order, and upload the
-original ZIP when prompted. Google Drive stores checkpoint files. Start with
-4 questions to check generation, then use a fresh directory for the shared
-25-question pilot. The notebook provides both commands.
+- Checks for omitted quantities.
+- Identifies potential unit and rate mismatches.
+- Checks for double-counted quantities.
+- Flags potential arithmetic errors.
+- Validates supporting quotations against the original question and agent responses.
+- Performs verification even when both agents agree.
+- Supplies targeted verification feedback before each revision.
+- Preserves the original five-round debate structure without increasing the number of model calls.
 
-## Run from an extracted folder
+The verification system identifies potential errors using the language model. Python validates the supporting quotations and response structure, but does not independently prove mathematical correctness.
 
-Python 3.10–3.12; a GPU is recommended. From the folder containing runner.py:
+The correct dataset answers are used for evaluation only.
+
+## Experimental Configuration
+
+| Setting | Value |
+|---|---|
+| Language model | Qwen2.5-3B-Instruct |
+| Dataset | GSM8K |
+| Number of agents | 2 |
+| Debate rounds | 5 |
+| Question batch size | 4 |
+| Precision | Float16 |
+| Maximum generation tokens | 512 |
+| Completed pilot sample | 25 questions |
+| Planned final sample | 200 questions |
+| Evaluation hardware | Google Colab Tesla T4 |
+
+## Project Files
+
+- `claim_verification.py` — Final claim verification and contradiction-feedback model.
+- `test_claim_verification.py` — Six additional verification unit tests.
+- `contradiction_debate.py` — Original interim model.
+- `test_contradiction_debate.py` — Interim model unit tests.
+- `runner.py` — Shared experiment runner.
+- `test_runner.py` — Shared runner unit tests.
+- `question_ids.json` — Shared GSM8K question IDs.
+- `requirements.txt` — Required Python dependencies.
+- `colab_contradiction.ipynb` — Original Google Colab notebook.
+- `SHARED_RUNNER_README.md` — Shared runner documentation.
+
+## Installation
+
+Python 3.10–3.12 is recommended. A compatible NVIDIA GPU or Google Colab GPU runtime is recommended for model execution.
+
+From the folder containing `runner.py`, install the required dependencies:
 
 ```bash
 python -m pip install -r requirements.txt
-python -m unittest -v
-python -u contradiction_debate.py --limit 4 --question-batch-size 4 --output results/smoke-v1
-python -u contradiction_debate.py --limit 25 --question-batch-size 4 --output results/pilot-v1
 ```
 
-Resume with the exact same settings and output path. Use a distinct fresh
-directory when changing settings. Use `--limit 200` and a new output path
-for the final evaluation. See SHARED_RUNNER_README.md for more details.
+Run the unit tests:
 
-## Evaluation
+```bash
+python -m unittest -v
+```
 
-Inspect summary.json and saved batch JSONs for actual accuracy, gain in
-percentage points, wrong agreement, unresolved rate, mean rounds to first
-agreement, and total model calls. Compare the same 25 test IDs and settings
-with the team's base model. Each question requires 17 completions (2
-initial + 5 × (1 analysis + 2 revisions)), versus 12 for the base; the
-25-question pilot therefore requires 425 completions versus 300. The extra
-analysis is counted by the runner, but analysis outputs themselves are not
-included in the stored answer transcript. A future improvement is to persist
-and manually audit the extracted labels. Quotation validation does not prove
-semantic label accuracy. A small pilot is exploratory, not a conclusive
-benchmark. The pilot and smoke-test results are stored separately.
+All 16 unit tests passed in both the local development environment and Google Colab.
 
-## Sources
+## Running the Final Model
 
-- Shared runner, question IDs, requirements, and runner tests: Cannon Thomas,
-  TeamError404 project repository, supplied by Jacob. Original files retained.
-- A. Williams, N. Nangia, and S. R. Bowman, "A Broad-Coverage Challenge Corpus
-  for Sentence Understanding through Inference," NAACL-HLT 2018, pp. 1112–1122,
-  doi:10.18653/v1/N18-1101. Inspiration: three claim-relation labels.
+Four-question smoke test:
+
+```bash
+python -u claim_verification.py --limit 4 --question-batch-size 4 --output results/verification-smoke
+```
+
+25-question pilot experiment:
+
+```bash
+python -u claim_verification.py --limit 25 --question-batch-size 4 --output results/verification-pilot
+```
+
+200-question evaluation:
+
+```bash
+python -u claim_verification.py --limit 200 --question-batch-size 4 --output results/verification-final
+```
+
+Experiments can be resumed using the same command, configuration, and output directory. Use a separate output directory when changing experimental settings.
+
+When running in Google Colab, select a GPU runtime and save the output directory to Google Drive to preserve completed batches between sessions.
+
+## Experimental Results
+
+The interim and final models were evaluated using the same 25 GSM8K question IDs.
+
+| Metric | Interim Model | Final Model |
+|---|---:|---:|
+| Questions evaluated | 25 | 25 |
+| Single-agent accuracy | 84% | 84% |
+| Debate accuracy | 84% | 88% |
+| Correct debate answers | 21 | 22 |
+| Incorrect agreement rate | 16% | 8% |
+| Unresolved rate | 0% | 4% |
+| Final answer parsing failure rate | 0% | 4% |
+| Total model calls | 425 | 425 |
+| Evaluation time | 23.0 minutes | 38.9 minutes |
+| Unit tests passed | 10 | 16 |
+
+The final model improved pilot accuracy by four percentage points and reduced incorrect agreements by 50% relative to the interim model without increasing the number of model calls.
+
+The final model required additional execution time and produced one unresolved answer.
+
+The McNemar exact test comparing the final model against the single-agent baseline returned a p-value of 1.0. The observed improvement is preliminary and is not statistically significant.
+
+## Saved Experimental Results
+
+- `contradiction-pilot-v1/` — Original 25-question interim evaluation.
+- `claim-verification-smoke-v1/` — Completed four-question verification test.
+- `claim-verification-pilot-v1/` — Completed 25-question final model evaluation.
+- `claim-verification-final-v1/` — Partial results from the planned 200-question evaluation.
+
+Completed experiments contain summary statistics and saved batch results. The experiment configuration is retained in `run.json`.
+
+## Limitations
+
+- The completed evaluation contains only 25 questions.
+- The pilot questions informed model development and do not constitute an independent holdout evaluation.
+- The planned 200-question experiment was interrupted by Google Colab GPU usage limits.
+- Verification candidates generated by the language model may be incorrect.
+- Quotation validation does not guarantee semantic or mathematical correctness.
+- Analysis outputs are not separately persisted by the shared runner.
+- The final model requires more execution time than the interim model.
+
+## Future Improvements
+
+- Complete the planned 200-question evaluation.
+- Evaluate performance on an independent holdout sample.
+- Add deterministic arithmetic verification.
+- Improve final answer formatting and parsing.
+- Save and analyze individual verification candidates.
+- Reduce execution time without sacrificing accuracy.
+
+## Sources and Acknowledgments
+
+- Shared runner, question IDs, requirements, and runner tests: Cannon Thomas, TeamError404 project repository. Original shared files retained.
+- A. Williams, N. Nangia, and S. R. Bowman, "A Broad-Coverage Challenge Corpus for Sentence Understanding through Inference," NAACL-HLT, 2018, pp. 1112–1122. DOI: 10.18653/v1/N18-1101. Inspiration for entailment, contradiction, and neutral claim relationships.
 - Qwen model card: https://huggingface.co/Qwen/Qwen2.5-3B-Instruct
 - GSM8K dataset: https://huggingface.co/datasets/openai/gsm8k
+
+Related verification research is documented in the final project PowerPoint. The model does not use a trained MultiNLI classifier or MultiNLI fine-tuning.
+
+## Repository
+
+https://github.com/CannonThomas/TeamError404
