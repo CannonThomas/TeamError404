@@ -1,0 +1,26 @@
+{
+  "questions": 25,
+  "mcnemar_exact": {
+    "baseline_only_correct": 0,
+    "debate_only_correct": 1,
+    "two_sided_p": 1.0
+  },
+  "baseline_accuracy_pct": 84.0,
+  "debate_accuracy_pct": 88.0,
+  "gain_percentage_points": 4.0,
+  "mean_rounds_until_first_agreement": 0.25,
+  "questions_with_any_agreement": 24,
+  "unresolved_rate_pct": 4.0,
+  "wrong_agreement_rate_pct": 8.0,
+  "baseline_calls": 25,
+  "debate_calls": 425,
+  "total_model_calls": 425,
+  "generation_batches": 77,
+  "baseline_parse_failure_rate_pct": 4.0,
+  "debate_final_parse_failure_rate_pct": 4.0,
+  "debate_final_disagreement_rate_pct": 0.0,
+  "completion_parse_failure_rate_pct": 2.3333333333333335,
+  "empty_completions": 0,
+  "evaluation_seconds": 2332.325901407994,
+  "last_session_seconds": 2377.1153245510013
+}
