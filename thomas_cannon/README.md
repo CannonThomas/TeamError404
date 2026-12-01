@@ -95,8 +95,11 @@ https://proceedings.iclr.cc/paper_files/paper/2024/file/8b4add8b0aa8749d80a34ca5
 
 Retain the existing Liang, Qwen and GSM8K citations in the merged deck.
 Confirm that these two new papers do not overlap teammates' references.
-Verify Scopus indexing and current citation counts through the university
-library before submission. The slide draft marks these checks as pending.
+Reference metrics: CoVe has 113 citations in a cached Scopus-generated
+Elsevier profile; Huang has 1,729 citations in OpenAlex (checked Dec 1, 2026).
+The Huang slide identifies Scopus venue coverage, rather than claiming an
+individually verified Scopus record. See REFERENCE_CHECKS.txt for sources,
+cache dates and the scope of each indexing claim.
 
 ## Final submission packaging
 

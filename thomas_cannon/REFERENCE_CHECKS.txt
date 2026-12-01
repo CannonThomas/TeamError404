@@ -1,0 +1,19 @@
+REFERENCE CHECKS — December 1, 2026
+
+[2] Dhuliawala et al. Chain-of-Verification Reduces Hallucination in Large Language Models. Findings of ACL 2024, 3563–3578.
+Publication: https://aclanthology.org/2024.findings-acl.212/
+Scopus indexing: yes, explicitly listed as a Scopus Conference paper in Elsevier’s Scopus-generated author profile.
+Citation count: 113, displayed in the publicly searchable cached profile:
+https://www.sciencedirect.com/author/35614300300/asli-celikyilmaz
+The search cache was described as crawled about five months earlier. Checked December 1, 2026; this is a cached count, not a claim of a current live Scopus total. Direct profile access returned 403.
+
+[3] Huang et al. Large Language Models Cannot Self-Correct Reasoning Yet. ICLR 2024.
+Publication: https://proceedings.iclr.cc/paper_files/paper/2024/hash/8b4add8b0aa8749d80a34ca5d941c355-Abstract-Conference.html
+Citation count: 1,729 (OpenAlex), retrieved December 1, 2026.
+https://api.openalex.org/works/W4387355948?select=id,title,cited_by_count,updated_date,doi
+Record updated: 2026-12-01T09:48:08.866793.
+Scopus: ICLR 2024 proceedings are indexed, as evidenced by the Aalto University repository record with Scopus accession 85200468415:
+https://research.aalto.fi/en/publications/function-space-parameterization-of-neural-networks-for-sequential/
+This establishes venue coverage. Huang’s individual Scopus accession and Scopus citation count were not publicly verified. The slide says indexed venue and explicitly attributes the count to OpenAlex; it does not present that count as Scopus-derived.
+
+Counts from different databases or publication versions are not interchangeable. These metrics describe published sources, not experimental results. Reference ownership and continuous numbering must be coordinated when the team merges slides.
