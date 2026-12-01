@@ -1,6 +1,7 @@
 """Run a paired GSM8K baseline and five-round debate experiment."""
 
 import argparse
+import hashlib
 import json
 import re
 from math import comb
@@ -17,7 +18,7 @@ TEAM_BATCH_SIZE = 4
 ROUNDS = 5
 FORMAT = "Explain your reasoning briefly. End with a separate line: FINAL: <number>"
 NUMBER = r"[+-]?\$?\s*(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:\s*/\s*\d+)?"
-FINAL = re.compile(r"^FINAL:\s*(.*)$", re.I)
+FINAL = re.compile(r"\b(?:FINAL(?:\s+ANSWER)?|END)\s*:\s*(.*)$", re.I)
 NUMERIC_ANSWER = re.compile(
     r"(" + NUMBER + r")(?:\s*%|\s+[a-z]+(?:[- ][a-z]+)*)?\.?", re.I
 )
@@ -30,7 +31,7 @@ def number(value):
 
 def final_answer(response):
     for line in reversed(response.splitlines()):
-        marker = FINAL.fullmatch(line.strip().strip("*_`").strip())
+        marker = FINAL.search(line.strip().strip("*_`").strip())
         if marker:
             match = NUMERIC_ANSWER.fullmatch(marker[1].strip().strip("*_`").strip())
             if match:
@@ -260,6 +261,12 @@ def load_generator(revision, max_tokens, precision):
                                     pad_token_id=tokenizer.pad_token_id)
         return tokenizer.batch_decode(output[:, inputs["input_ids"].shape[1]:], skip_special_tokens=True)
 
+    generate.runtime = {
+        "device": device,
+        "gpu": torch.cuda.get_device_name(0) if device == "cuda" else None,
+        "precision": precision,
+        "torch_version": torch.__version__,
+    }
     return generate
 
 
@@ -292,6 +299,13 @@ def main(debate=None, variant="base", *, steps=None):
     from datasets import load_dataset
 
     previous = json.loads(manifest.read_text(encoding="utf-8")) if manifest.exists() else None
+    source_files = [Path(__file__), Path(__file__).with_name("question_ids.json")]
+    if variant == "arithmetic-audit":
+        source_files.append(Path(__file__).with_name("verified_debate.py"))
+    source_hashes = {
+        path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in source_files
+    }
     config = {
         "model": MODEL,
         "model_revision": args.model_revision,
@@ -302,7 +316,8 @@ def main(debate=None, variant="base", *, steps=None):
         "base_exchange_rounds": ROUNDS,
         "precision": args.precision,
         "variant": variant,
-        "protocol_version": 4,
+        "protocol_version": 6,
+        "source_sha256": source_hashes,
         "question_batch_size": args.question_batch_size,
     }
     if previous is not None and previous != config:
@@ -325,6 +340,14 @@ def main(debate=None, variant="base", *, steps=None):
             if generate is None:
                 dataset = load_dataset(DATASET, "main", split="test", revision=config["dataset_revision"])
                 generate = load_generator(config["model_revision"], args.max_tokens, args.precision)
+                runtime = getattr(generate, "runtime", {})
+                runtime_path = args.output / "runtime.json"
+                if runtime_path.exists():
+                    sessions = json.loads(runtime_path.read_text(encoding="utf-8"))
+                else:
+                    sessions = []
+                sessions.append(runtime)
+                write_json(runtime_path, sessions)
             items = []
             for index in group:
                 item = dataset[index]

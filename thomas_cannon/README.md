@@ -1,81 +1,106 @@
-# Cannon Thomas | Base debate benchmark
+# Cannon Thomas — Arithmetic-audit debate
 
-Run from `thomas_cannon/` with Python 3.10–3.12. In Colab select a GPU runtime and upload this folder or clone the repository using your own access. Local CPU execution works but needs enough RAM for float32 weights and will be slower. Generation runs locally without a hosted inference API.
+## Final-model change
 
-```bash
-python -m pip install -r requirements.txt
-python -m unittest -v
-python runner.py --limit 25 --output results/pilot-v2
-```
+The final variant recomputes quantities and arithmetic at each of five
+simultaneous exchanges. It asks the agents to justify answer changes and
+limits revision explanations to 100 words. This instruction belongs to each
+ordinary exchange. It is a prompt-level improvement to evaluate experimentally.
+It does not execute arithmetic or guarantee correct reasoning.
 
-For Colab, mount Drive and set `--output` to a folder on Drive so results survive a reset. Repeat the same command and output path to resume. The runner saves one JSON file per completed question and a summary after all requested questions finish. Use one process per output folder. A question interrupted mid-run will be rerun. Call counts cover completed questions.
+The initial prompts and reused single-agent baseline match the interim.
+Qwen2.5-3B-Instruct and GSM8K use the pinned revisions in runner.py. Ordered
+question IDs, float16 precision, groups of four, greedy decoding and the
+512-token cap match the interim. Each condition uses 12 completions per
+question, including the reused baseline, and all five rounds. A 25-question
+run uses 300 completions in 42 batches. A 200-question run uses 2,400
+completions in 300 batches per condition.
 
-Check `summary.json` for session time, cumulative evaluation time, parse failure rates, and empty outputs before expanding the run. Inspect the saved responses when answers are missing or garbled. The shared settings are Qwen2.5-3B-Instruct and GSM8K pinned to the pilot revisions, the existing ordered test IDs, float16, four questions per batch, and a 512-token cap. Use the same settings for all reported variants. On a CPU, use `--precision float32` for a separate diagnostic run. Use a new output directory for each protocol or variant.
+## Run
 
-For the full experiment, run `python runner.py --limit 200 --output results/full`.
+Use Python 3.10–3.12. Select a free Colab T4 GPU. Extract the handoff ZIP,
+open colab_final.ipynb in Colab and run its cells. Upload the complete handoff
+ZIP when prompted. Results save on Google Drive. Approve Drive permission
+in the browser.
 
-## Protocol
+From this folder, run these terminal commands in order.
 
-- The shared IDs are zero-based rows in the GSM8K `main/test` split. This proposed list was sampled without replacement with seed 404. The pilot uses its first 25 IDs.
-- The first agent’s initial answer is reused as the single-agent baseline. The two initial prompts are independent, use different instructions, and run in one batch. All calls use greedy decoding and allow up to 512 new tokens per response.
-- Each of five exchanges uses both responses from the previous turn, so neither agent sees the other agent's update from the current round.
-- Round 0 means the initial answers already agreed. The runner completes all five rounds, even after agreement. Mean time to first agreement is calculated over questions that agree at least once.
-- The final round determines correctness. Missing or unparsable final answers and different numeric answers are unresolved and scored as failures. The summary separates these causes. Percent signs are stripped when comparing numeric magnitudes against GSM8K’s unitless answer keys. Wrong agreement and unresolved rates use all evaluated questions as the denominator.
-- The baseline uses one completion that is also counted among the 12 debate completions. The combined total counts it once. Each group runs six generation batches for the base model. At batch size four the pilot uses 300 completions across 42 batches, and the full run uses 2,400 completions across 300 batches.
-- The exact two-sided McNemar test uses paired baseline-only and debate-only correct counts. Both modes score missing answers as incorrect.
-## Standalone software archives
+    python -m pip install -r requirements.txt
+    python -m unittest -v
+    python -u runner.py --limit 25 --output results/base-25
+    python -u verified_debate.py --limit 25 --output results/audit-25
+    python compare_results.py results/base-25 results/audit-25 --output results/comparison-25.json
 
-Each teammate’s individual software archive should include its own copy of `runner.py`, `question_ids.json`, `requirements.txt`, and its own setup instructions and variant files. Extract each archive into a separate folder and run it there. Imports from sibling team folders will break when a grader extracts an individual archive.
+The final submission reports 25 development questions. This replaces the
+original 200-question evaluation because of compute and team timing.
+Set output folders on Drive in Colab. Rerun an identical command to
+resume. Use one process per output folder. run.json pins source hashes and
+settings. runtime.json records GPU and actual precision for resumed sessions.
+Keep both files with results. Model and data download without a paid API.
 
-### Adding a variant
+## Evaluation
 
-Put your variant in its own Python file and pass a generator function to the shared runner. The runner supplies the question and two initial answers. Yield a list of ready prompts, receive the replies in the same order, and return the list of answer pairs. Add a pair for each completed exchange. Extra critique calls count toward compute but their replies belong outside the answer transcript unless they also contain an agent's final answer. Early stopping returns the pairs collected so far.
+results/pilot-batch4 contains the archived interim pilot. Both methods scored
+84% on 25 questions, with four wrong agreements and zero final unresolved
+answers. These are interim results. The final variant completed the same 25-question development pilot.
+With the revised parser applied to both saved conditions, the final variant
+scored 88% versus 84% for interim debate. Evaluation took 650.87 seconds
+versus 1123.59 seconds (42.1% less), with 300 completions in each condition.
+Wrong agreement decreased from 16% to 8%, with one unresolved disagreement
+(4%). Both final-round parse failure rates were zero after rescoring.
+The paired protocol McNemar p-value was 1.0. This pilot is exploratory.
 
-```python
-from runner import exchange_prompts, main
+The first parser scored the final variant at 76%. Inspection found three
+unreadable final answers with explicit FINAL or END markers. rescore_results.py
+applies the same generalized marker parser to both conditions without new
+generation. Original raw transcripts and summaries are preserved. Separate
+rescored folders include scoring.json with the parser hash and source run.
+The 200-question run was stopped and its partial checkpoints are excluded.
+There is no held-out performance claim.
 
-def my_steps(question, initial):
-    turns = [initial]
-    for _ in range(5):
-        replies = yield exchange_prompts(question, turns[-1])
-        turns.append(replies)
-    return turns
+Run both current conditions in the same GPU environment. compare_results.py
+checks ordered questions, model/data revisions, precision, token limit and
+batch size. It requires complete checkpoints and matching initial baseline
+answers. Investigate a baseline mismatch before reporting a gain. It reports
+correct-to-wrong regressions and recoveries. Summary files separate parse
+failure from final disagreement and retain exact paired McNemar testing.
+Unresolved final disagreements count as incorrect.
 
-if __name__ == "__main__":
-    main(steps=my_steps, variant="my-variant")
-```
+These same 25 questions informed protocol and parser development. Results
+are exploratory and have no independent holdout validation. The paired
+accuracy difference is one question and is not statistically significant.
 
-Replace the example exchange with your variant's logic. A synchronous variant can still use `main(debate=...)` for single-question debugging. For the team comparison, use the batched interface and record the shared settings. Padding and float16 can change greedy responses when batch shapes differ, so rerun the base with the same settings and report any differences in batch shape or hardware. The pilot had one baseline answer reach the token cap without a final answer. If the team changes prompts or the token cap, apply that decision across variants and rerun the baseline.
+## Files
 
+- runner.py — shared evaluator and interim exchange protocol.
+- verified_debate.py — arithmetic-audit revision protocol.
+- compare_results.py — matched comparison and regression counts.
+- rescore_results.py — reanalysis of saved transcripts with parser provenance.
+- colab_final.ipynb — upload, Drive checkpoints and visible progress.
+- question_ids.json — the team's ordered 200 test IDs.
+- test_*.py — protocol, scoring, checkpoint and comparison tests.
+- results/pilot-batch4 — archived interim manifest and answer transcripts.
 
 ## Sources
 
-- [Qwen2.5-3B-Instruct model card](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct)
-- [GSM8K dataset card](https://huggingface.co/datasets/openai/gsm8k)
+Dhuliawala et al., Chain-of-Verification Reduces Hallucination in Large
+Language Models, Findings of ACL 2024, pp. 3563–3578,
+DOI 10.18653/v1/2024.findings-acl.212. Independent verification inspires the
+prompt. CoVe uses separate verification stages and other benchmarks.
 
-## Colab pilot results
+Huang et al., Large Language Models Cannot Self-Correct Reasoning Yet,
+ICLR 2024. The paper motivates tracking answer regressions and controlling
+inference cost.
+https://proceedings.iclr.cc/paper_files/paper/2024/file/8b4add8b0aa8749d80a34ca5d941c355-Paper-Conference.pdf
 
-On 25 fixed GSM8K test questions, the single-agent baseline and five-round debate each scored 21/25 (84%). Debate gained 0 percentage points (exact paired McNemar p = 1.00). One baseline output reached the token cap before giving a final answer. All final debate answers parsed, and none of the 300 completions were empty. The float16 Tesla T4 run took 18 minutes 21 seconds of evaluation across 42 generation batches. See [the pilot summary](results/pilot-batch4/summary.json).
+Retain the existing Liang, Qwen and GSM8K citations in the merged deck.
+Confirm that these two new papers do not overlap teammates' references.
+Verify Scopus indexing and current citation counts through the university
+library before submission. The slide draft marks these checks as pending.
 
-## Colab batch pilot
+## Final submission packaging
 
-Open `colab_pilot.ipynb` and select a GPU runtime. Use a fresh software ZIP
-from the commit you are testing. The notebook runs the files from that ZIP and
-prints progress in the output cell. Allow Drive mounting for a dedicated output
-folder that survives runtime loss. Keep one notebook tab open while running.
-
-Start with four questions per group (eight prompts per generation batch):
-
-```bash
-python -u runner.py --limit 25 --question-batch-size 4 --output results/pilot-batched
-```
-
-The base debate performs all five exchanges. Variants using `steps=` share the same batching and checkpointing code.
-Each group is saved as one checkpoint with a row for each question. On restart,
-completed groups are skipped and any interrupted group is rerun. Keep the same
-batch size when resuming. Use a fresh output folder when changing batch size,
-model revisions, precision or the token cap. Check the printed GPU and precision
-and compare seconds per question and parse failure rates before increasing size.
-The loader prints the precision it actually uses. Colab may show dependency
-warnings for unrelated preinstalled packages. Check that the runner imports and
-the tests pass before proceeding.
+Error404_final_model_v1.zip contains exactly the team PPTX and
+Error404_software_v1.zip. The software ZIP contains ordinary member folders,
+including thomas_cannon, with each member's standalone code/data and README.
+The handoff ZIP transfers Cannon's work to the team.

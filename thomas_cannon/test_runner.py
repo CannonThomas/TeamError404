@@ -15,6 +15,11 @@ class RunnerTests(unittest.TestCase):
     def test_answer_formats(self):
         examples = {
             "**FINAL: 18**": "18",
+            "The final answer is: FINAL: 31": "31",
+            "Calculation checked. FINAL: 15": "15",
+            "Result. END: 10": "10",
+            "FINAL ANSWER: 15": "15",
+            "END: 10 or 11": None,
             "FINAL: 18 dollars": "18",
             "FINAL: 50%": "50",
             "FINAL: 18\nThanks": "18",

@@ -1,0 +1,17 @@
+Cannon Thomas — Assignment 6
+
+Implemented verified_debate.py using an arithmetic audit in each of five
+exchange rounds. Extended runner.py with source hashes and runtime records.
+Added matched-condition comparison and a transcript rescorer that preserves
+original generation and scoring evidence. Expanded parser regression cases
+and added variant-routing and comparison tests (10 tests total).
+
+Completed two 25-question GSM8K runs on Tesla T4 in float16, using the same
+model revision, IDs, batch size and initial baseline. With identical revised
+parsing, interim debate scores 84% and arithmetic-audit debate scores 88%.
+Evaluation time falls 42.1%, with 300 completions per condition. Exact paired
+McNemar p=1.0, so the small development gain is exploratory.
+
+Prepared the implementation/results, new ideas, lessons, tasks and references
+slides. The final sample is 25 rather than the planned 200. Partial outputs
+from the stopped 200-question run are excluded.
