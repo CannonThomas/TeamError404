@@ -47,4 +47,3 @@ for a separate experiment configuration.
 | This model | Pending experiment | Pending experiment |
 | Model from paper | Not measured in this project | Not reported |
 
-Run from inside this folder. Use relative paths only; no paths to your own computer.
