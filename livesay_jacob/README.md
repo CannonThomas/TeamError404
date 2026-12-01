@@ -1,9 +1,5 @@
 # Claim Verification and Contradiction-Feedback Debate — Final Model
 
-Team: Error404  
-Course: CS 3368 — Introduction to Artificial Intelligence  
-Team member: Jacob Livesay
-
 ## Project Overview
 
 This project evaluates whether claim extraction, contradiction detection, and question-grounded verification improve multi-agent debate accuracy on GSM8K mathematical reasoning problems.
